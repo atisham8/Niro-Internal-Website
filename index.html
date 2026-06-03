@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Niro — Internal Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --parchment: #E8E4D4;
+  --parchment-dark: #DDD8C4;
+  --parchment-deeper: #C8C2AC;
+  --charcoal: #3A3830;
+  --charcoal-light: #5A5648;
+  --charcoal-muted: #8A8470;
+  --cream: #F5F2E8;
+  --mint: #8FDBBF;
+  --mint-dark: #5EC4A0;
+  --tan: #C8A87A;
+  --red-warm: #C85A3A;
+  --green-good: #4A7A4A;
+  --amber: #B88020;
+  --accent-pop: #ffffff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--parchment);
+  color: var(--charcoal);
+  min-height: 100vh;
+  font-size: 13px;
+  line-height: 1.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--charcoal);
+  padding: 0 20px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 16px rgba(58,56,48,0.3);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  flex-shrink: 0;
+}
+.logo-sub {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--charcoal-muted);
+  padding-left: 12px;
+  border-left: 1px solid rgba(255,255,255,0.1);
+  line-height: 1.5;
+}
+.nav {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 0 18px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  color: var(--charcoal-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+.nav-tab:hover { color: var(--parchment); }
+.nav-tab.active { color: var(--mint); border-bottom-color: var(--mint); }
+
+/* Sub-tabs */
+.subtab-bar {
+  background: var(--cream);
+  border-bottom: 1px solid var(--parchment-deeper);
+  padding: 0 20px;
+  display: none;
+  align-items: stretch;
+  position: sticky;
+  top: 53px;
+  z-index: 90;
+}
+.subtab-bar.visible { display: flex; }
+.subtab {
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--charcoal-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+  user-select: none;
+  margin-bottom: -1px;
+}
+.subtab:hover { color: var(--charcoal-light); }
+.subtab.active { color: var(--charcoal); border-bottom-color: var(--tan); }
+
+/* Page system */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── SHARED ── */
+.container { max-width: 1100px; margin: 0 auto; padding: 20px 18px 48px; }
+.page-heading { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--charcoal); letter-spacing: -0.3px; margin-bottom: 4px; }
+.page-sub { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--charcoal-muted); font-family: 'DM Mono', monospace; margin-bottom: 20px; }
+
+/* ── WAITLIST ── */
+.w-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
+@media(max-width:580px) { .w-grid { grid-template-columns: repeat(2,1fr); } }
+.w-stat { background: var(--charcoal); border-radius: 6px; padding: 16px 14px; position: relative; overflow: hidden; }
+.w-stat::after { content: ''; position: absolute; bottom:0;left:0;right:0; height: 3px; background: var(--mint); }
+.w-stat .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--charcoal-muted); font-family: 'DM Mono', monospace; margin-bottom: 6px; }
+.w-stat .val { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--accent-pop); line-height: 1; }
+.w-stat .vsub { font-size: 10px; color: var(--charcoal-muted); margin-top: 4px; }
+.w-card { background: var(--cream); border: 1px solid var(--parchment-deeper); border-radius: 6px; padding: 18px 20px; margin-bottom: 14px; box-shadow: 1px 2px 8px rgba(58,56,48,0.07); }
+.w-card-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--charcoal-muted); font-family: 'DM Mono', monospace; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.w-badge { background: var(--charcoal); color: var(--mint); font-size: 9px; padding: 2px 7px; border-radius: 20px; font-family: 'DM Mono', monospace; }
+.city-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.city-name { width: 110px; flex-shrink: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.city-bar-wrap { flex: 1; height: 7px; background: var(--parchment-dark); border-radius: 3px; overflow: hidden; }
+.city-bar { height: 100%; border-radius: 3px; background: var(--charcoal); transition: width 0.5s ease; }
+.city-count { width: 36px; text-align: right; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--charcoal-muted); flex-shrink: 0; }
+.city-pct { width: 38px; text-align: right; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--mint-dark); flex-shrink: 0; }
+.day-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.day-lbl { font-family: 'DM Mono', monospace; font-size: 12px; width: 56px; flex-shrink: 0; }
+.day-bar-wrap { flex: 1; height: 22px; background: var(--parchment-dark); border-radius: 4px; overflow: hidden; }
+.day-bar { height: 100%; border-radius: 4px; background: var(--charcoal); display: flex; align-items: center; padding-left: 10px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--mint); font-weight: 500; transition: width 0.5s ease; }
+.chart-wrap { width: 100%; overflow-x: auto; }
+.bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 90px; min-width: 360px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.bar-col .bar { width: 100%; border-radius: 2px 2px 0 0; min-height: 2px; }
+.bar-col .bar.peak { background: var(--charcoal); }
+.bar-col .bar.normal { background: var(--parchment-deeper); }
+.bar-col .x-lbl { font-size: 8px; font-family: 'DM Mono', monospace; color: var(--charcoal-muted); text-align: center; }
+.insight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media(max-width:420px) { .insight-grid { grid-template-columns: 1fr; } }
+.insight-item { padding: 14px 16px; background: var(--parchment); border-radius: 5px; border: 1px solid var(--parchment-deeper); }
+.i-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--charcoal-muted); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+.i-val { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--charcoal); line-height: 1; }
+.i-desc { font-size: 11px; color: var(--charcoal-muted); margin-top: 3px; }
+
+/* ── MARGIN CALCULATOR ── */
+.margin-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+@media(max-width:720px) { .margin-layout { grid-template-columns: 1fr; } }
+.input-panel { background: var(--cream); border-radius: 4px; outline: 2px dashed var(--parchment-deeper); outline-offset: 4px; box-shadow: 2px 3px 12px rgba(58,56,48,0.1); position: sticky; top: 90px; }
+@media(max-width:720px) { .input-panel { position: static; } }
+.ip-header { background: var(--charcoal); padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; border-radius: 2px 2px 0 0; }
+.ip-title { font-family: 'DM Serif Display', serif; font-size: 15px; color: var(--parchment); display: flex; align-items: center; gap: 8px; }
+.ip-title::before { content: '◆'; font-size: 7px; color: var(--mint); }
+.ip-hint { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--charcoal-muted); }
+.ip-body { padding: 4px 0 10px; }
+.ip-sec { font-size: 9px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--tan); padding: 12px 18px 6px; display: flex; align-items: center; gap: 8px; }
+.ip-sec::after { content: ''; flex: 1; height: 1px; background: var(--parchment-deeper); opacity: 0.6; }
+.irow { display: flex; align-items: center; justify-content: space-between; padding: 4px 18px; gap: 10px; transition: background 0.1s; }
+.irow:hover { background: rgba(200,168,122,0.06); }
+.ilbl { font-size: 12px; color: var(--charcoal-light); flex: 1; line-height: 1.3; }
+.inote { display: block; font-size: 10px; color: var(--charcoal-muted); margin-top: 1px; }
+.field { display: flex; align-items: center; border: 1px solid var(--parchment-deeper); border-radius: 4px; background: var(--parchment); width: 88px; flex-shrink: 0; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
+.field:focus-within { border-color: var(--tan); box-shadow: 0 0 0 2px rgba(200,168,122,0.2); }
+.fpre, .fsuf { font-size: 11px; color: var(--charcoal-muted); padding: 0 6px; height: 28px; display: flex; align-items: center; background: var(--parchment-dark); flex-shrink: 0; font-weight: 500; }
+.fpre { border-right: 1px solid var(--parchment-deeper); }
+.fsuf { border-left: 1px solid var(--parchment-deeper); }
+input[type="number"] { border: none; background: transparent; outline: none; font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 600; color: var(--charcoal); width: 100%; padding: 0 8px; height: 28px; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+.results { display: flex; flex-direction: column; gap: 12px; }
+.hero { background: var(--charcoal); border-radius: 4px; display: grid; grid-template-columns: 1fr 1fr 1fr; overflow: hidden; box-shadow: 2px 3px 12px rgba(58,56,48,0.2); }
+@media(max-width:480px) { .hero { grid-template-columns: 1fr 1fr; } .hcell:nth-child(3) { grid-column: span 2; border-top: 1px solid rgba(255,255,255,0.07); border-right: none; } }
+.hcell { padding: 16px 18px; border-right: 1px solid rgba(255,255,255,0.07); }
+.hcell:last-child { border-right: none; }
+.hlbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: var(--charcoal-muted); margin-bottom: 6px; }
+.hval { font-family: 'DM Serif Display', serif; font-size: 32px; line-height: 1; color: var(--mint); transition: color 0.3s; }
+.hval.md { font-size: 22px; color: var(--parchment); }
+.hsub { font-size: 10px; color: var(--charcoal-muted); margin-top: 5px; }
+.totals { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; }
+.totals.four { grid-template-columns: repeat(4,1fr); }
+@media(max-width:520px) { .totals, .totals.four { grid-template-columns: repeat(2,1fr); } }
+.tcell { background: var(--cream); border: 1px solid var(--parchment-deeper); border-radius: 4px; padding: 10px 12px; position: relative; overflow: hidden; box-shadow: 1px 2px 5px rgba(58,56,48,0.06); }
+.tcell::before { content: ''; position: absolute; top:0;left:0;right:0; height: 2px; }
+.tcell:nth-child(1)::before { background: #C85A3A; }
+.tcell:nth-child(2)::before { background: #B88020; }
+.tcell:nth-child(3)::before { background: #4A7AC8; }
+.tcell:nth-child(4)::before { background: #5EC4A0; }
+.tcell:nth-child(5)::before { background: #9060C0; }
+.tlbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--charcoal-muted); margin-bottom: 5px; min-height: 20px; display: flex; align-items: flex-end; line-height: 1.2; }
+.tval { font-family: 'DM Serif Display', serif; font-size: 16px; color: var(--charcoal); }
+.tpct { font-size: 10px; color: var(--charcoal-muted); margin-top: 2px; }
+.wf-card { background: var(--cream); border: 1px solid var(--parchment-deeper); border-radius: 4px; overflow: hidden; box-shadow: 1px 2px 8px rgba(58,56,48,0.07); }
+.wf-hdr { background: var(--parchment-dark); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--parchment-deeper); }
+.wf-title { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--charcoal-light); }
+.wf-body { padding: 12px 16px 14px; }
+.wfrow { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+.wfrow:last-child { margin-bottom: 0; }
+.wfrow.divider { margin: 5px 0; border-top: 1px dashed var(--parchment-deeper); padding-top: 5px; }
+.wflbl { font-size: 11px; color: var(--charcoal-light); width: 130px; flex-shrink: 0; text-align: right; }
+.wftrack { flex: 1; height: 16px; background: var(--parchment); border-radius: 2px; overflow: hidden; border: 1px solid var(--parchment-deeper); }
+.wfbar { height: 100%; border-radius: 2px; min-width: 3px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+.wfbar.b0 { background: var(--charcoal); }
+.wfbar.b1 { background: #C85A3A; }
+.wfbar.b2 { background: #B88020; }
+.wfbar.b3 { background: #4A7AC8; }
+.wfbar.b4 { background: #5EC4A0; }
+.wfbar.b5 { background: #9060C0; }
+.wfbar.b6 { background: var(--mint-dark); }
+.wfnum { font-size: 11px; font-weight: 600; color: var(--charcoal); width: 58px; flex-shrink: 0; text-align: right; }
+
+/* Gross Profit Box */
+.gp-box { background: var(--charcoal); border-radius: 4px; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; box-shadow: 2px 3px 12px rgba(58,56,48,0.18); border: 1px solid rgba(255,255,255,0.08); }
+.gp-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--charcoal-muted); margin-bottom: 6px; font-family: 'DM Mono', monospace; }
+.gp-qty-wrap { display: flex; align-items: center; border: 1px solid rgba(255,255,255,0.3); border-radius: 4px; overflow: visible; background: rgba(255,255,255,0.05); }
+.gp-qty-pre { font-size: 11px; color: var(--charcoal-muted); padding: 0 10px; height: 34px; display: flex; align-items: center; background: rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+.gp-qty-input { background: rgba(255,255,255,0.08); border: none; outline: none; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700; color: #ffffff; width: 110px; padding: 0 10px; height: 34px; -moz-appearance: textfield; cursor: text; pointer-events: all; caret-color: var(--mint); }
+.gp-qty-input:focus { background: rgba(255,255,255,0.13); }
+.gp-qty-input::-webkit-outer-spin-button, .gp-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.gp-arrow { color: var(--charcoal-muted); font-size: 18px; }
+.gp-result { flex: 1; min-width: 140px; }
+.gp-val { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--mint); line-height: 1; }
+.gp-val-sub { font-size: 10px; color: var(--charcoal-muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+
+/* ── TRACKER ── */
+.tracker-container { max-width: 1060px; margin: 0 auto; padding: 20px 18px 60px; }
+.tl-section { margin-bottom: 20px; }
+.tl-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 10px; color: var(--charcoal-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; font-family: 'DM Mono', monospace; }
+.tl-outer { background: var(--parchment-dark); border-radius: 999px; height: 6px; overflow: hidden; }
+.tl-fill { height: 100%; border-radius: 999px; background: var(--charcoal); transition: width 0.5s ease; }
+.tl-ticks { display: flex; justify-content: space-between; margin-top: 4px; font-size: 9px; color: var(--charcoal-muted); font-family: 'DM Mono', monospace; }
+.day-banner { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.day-chip { display: flex; align-items: center; gap: 6px; background: var(--cream); border: 1px solid var(--parchment-deeper); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--charcoal-light); }
+.day-chip strong { color: var(--charcoal); font-weight: 600; }
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.dot-green { background: #22c55e; } .dot-amber { background: #f59e0b; } .dot-red { background: #ef4444; } .dot-blue { background: #3b82f6; }
+.qty-bar { display: flex; align-items: center; gap: 10px; background: var(--cream); border: 1px solid var(--parchment-deeper); border-radius: 4px; padding: 8px 14px; margin-bottom: 14px; font-size: 12px; color: var(--charcoal-muted); }
+.qty-bar label { color: var(--charcoal-light); font-weight: 500; }
+.qty-bar input { border: 1px solid var(--parchment-deeper); border-radius: 3px; background: var(--parchment); padding: 3px 8px; width: 80px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; color: var(--charcoal); outline: none; -moz-appearance: textfield; }
+.qty-bar input::-webkit-outer-spin-button, .qty-bar input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.qty-bar input:focus { border-color: var(--tan); }
+.t-wrap { border: 1px solid var(--parchment-deeper); border-radius: 8px; overflow: hidden; box-shadow: 1px 2px 10px rgba(58,56,48,0.08); }
+table { width: 100%; border-collapse: collapse; }
+thead th { background: var(--parchment-dark); padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--charcoal-muted); border-bottom: 1px solid var(--parchment-deeper); white-space: nowrap; }
+tr.t-group td { background: var(--parchment-dark); padding: 7px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--charcoal-muted); border-top: 1px solid var(--parchment-deeper); border-bottom: 1px solid var(--parchment-deeper); cursor: pointer; user-select: none; }
+tr.t-group:hover td { background: var(--parchment-deeper); }
+tr.t-data:hover td { background: rgba(200,168,122,0.04); }
+tr.t-data td { padding: 9px 12px; border-bottom: 1px solid var(--parchment-deeper); vertical-align: middle; font-size: 13px; }
+tr.t-data:last-of-type td { border-bottom: none; }
+.t-indent { padding-left: 24px !important; }
+.t-name { font-weight: 500; color: var(--charcoal); }
+.t-sub { font-size: 11px; color: var(--charcoal-muted); margin-top: 2px; }
+.cost-cell-wrap { display: flex; align-items: center; gap: 3px; }
+.cost-pre { font-size: 12px; color: var(--charcoal-muted); }
+.cost-inp { border: none; background: transparent; outline: none; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; color: var(--charcoal); width: 85px; -moz-appearance: textfield; }
+.cost-inp::-webkit-outer-spin-button, .cost-inp::-webkit-inner-spin-button { -webkit-appearance: none; }
+.cost-inp:hover { color: var(--charcoal-light); }
+.cost-inp:focus { color: var(--mint-dark); }
+.cost-sub { font-size: 11px; color: var(--charcoal-muted); margin-top: 2px; }
+tr.t-total td { background: var(--parchment-dark) !important; font-weight: 700; font-size: 13px; padding: 10px 12px !important; border-top: 2px solid var(--parchment-deeper) !important; border-bottom: 1px solid var(--parchment-deeper) !important; }
+tr.t-total.highlight td { background: var(--charcoal) !important; color: var(--parchment) !important; }
+tr.t-total.highlight td .gst-line { font-size: 11px; color: var(--mint); margin-top: 2px; }
+.col-date { }
+.col-notes { }
+@media(max-width:680px) { .col-date, .col-notes { display: none; } }
+
+/* Tracker mobile */
+@media(max-width:600px) {
+  .tracker-container { padding: 14px 12px 48px; }
+  .t-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 380px; }
+  .day-banner { gap: 6px; }
+  .day-chip { font-size: 10px; padding: 3px 9px; }
+  .qty-bar { flex-wrap: wrap; gap: 6px; }
+  .qty-bar span:last-child { display: none; }
+  .sum-row { gap: 8px; }
+  .sum-card { min-width: 120px; padding: 10px 12px; }
+  .sum-val { font-size: 18px; }
+  thead th { font-size: 9px; padding: 7px 8px; }
+  tr.t-group td { font-size: 9px; padding: 6px 8px; }
+  tr.t-data td { padding: 8px 8px; font-size: 12px; }
+  .t-indent { padding-left: 14px !important; }
+  .t-name { font-size: 12px; }
+  .cost-inp { width: 65px; font-size: 12px; }
+  tr.t-total td { padding: 8px 8px !important; font-size: 12px; }
+}
+.col-icon { margin-right: 6px; display: inline-block; transition: transform 0.2s; }
+tr.t-group.collapsed .col-icon { transform: rotate(-90deg); }
+.sum-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.sum-card { flex: 1; min-width: 130px; background: var(--cream); border: 1px solid var(--parchment-deeper); border-radius: 6px; padding: 12px 14px; }
+.sum-lbl { font-size: 11px; color: var(--charcoal-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; font-family: 'DM Mono', monospace; }
+.sum-val { font-size: 22px; font-weight: 700; color: var(--charcoal); font-family: 'DM Serif Display', serif; }
+.sum-sub { font-size: 11px; color: var(--charcoal-muted); margin-top: 2px; }
+
+footer { text-align: center; color: var(--charcoal-muted); font-size: 10px; font-family: 'DM Mono', monospace; padding: 20px 0 16px; border-top: 1px solid var(--parchment-deeper); margin-top: 32px; }
+
+@media(max-width:600px) {
+  .container { padding: 14px 12px 40px; }
+  .page-heading { font-size: 18px; }
+  #page-waitlist div[style*="grid-template-columns:1fr 1fr"] { display: flex; flex-direction: column; gap: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <svg viewBox="0 0 88 32" height="27" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M4 24V10h3.5v2.2c.8-1.6 2.4-2.6 4.4-2.6 3.2 0 5.1 2.1 5.1 5.6V24H13.5V15.8c0-1.9-.9-3-2.6-3-1.8 0-3.4 1.3-3.4 3.8V24H4z" fill="#E8E4D4"/>
+      <path d="M21.5 24V10H25v14h-3.5z" fill="#E8E4D4"/>
+      <rect x="23.25" y="4.75" width="5" height="5" fill="#8FDBBF" transform="rotate(45 23.25 4.75)"/>
+      <path d="M29.5 24V10H33v2.4c.9-1.7 2.3-2.7 4.2-2.7.4 0 .8.05 1.1.12V13c-.4-.1-.9-.16-1.4-.16-2.1 0-3.9 1.4-3.9 4.2V24h-3.5z" fill="#E8E4D4"/>
+      <path d="M39.5 17c0-4 2.8-7.4 7.2-7.4s7.2 3.4 7.2 7.4-2.8 7.4-7.2 7.4-7.2-3.4-7.2-7.4zm3.6 0c0 2.4 1.5 4.2 3.6 4.2s3.6-1.8 3.6-4.2-1.5-4.2-3.6-4.2-3.6 1.8-3.6 4.2z" fill="#E8E4D4"/>
+    </svg>
+    <div class="logo-sub">Internal<br>Dashboard</div>
+  </div>
+  <div class="nav" id="mainNav">
+    <div class="nav-tab active" data-page="waitlist">Waitlist Summary</div>
+    <div class="nav-tab" data-page="margin">Margin Analysis</div>
+    <div class="nav-tab" data-page="timeline">Launch Timeline</div>
+  </div>
+</div>
+
+<!-- Sub-tabs -->
+<div class="subtab-bar" id="subtabBar">
+  <div class="subtab active" data-sub="d2c">D2C</div>
+  <div class="subtab" data-sub="blinkit">Blinkit</div>
+  <div class="subtab" data-sub="offline">Offline</div>
+</div>
+
+<!-- ═══════════════════════ WAITLIST ═══════════════════════ -->
+<div class="page active" id="page-waitlist">
+  <div class="container">
+    <div class="page-heading">Waitlist Summary</div>
+    <div class="page-sub">data as of may 29, 2026 — city-normalised analysis</div>
+    <div class="w-grid">
+      <div class="w-stat"><div class="lbl">Total Signups</div><div class="val">2,774</div><div class="vsub">across 2 days</div></div>
+      <div class="w-stat"><div class="lbl">Cities</div><div class="val">248</div><div class="vsub">after deduplication</div></div>
+      <div class="w-stat"><div class="lbl">Metro Share</div><div class="val">69.1%</div><div class="vsub">top 8 metros</div></div>
+      <div class="w-stat"><div class="lbl">International</div><div class="val">~40</div><div class="vsub">outside India</div></div>
+    </div>
+    <div class="w-card">
+      <div class="w-card-title">Top 20 Cities <span class="w-badge">deduped</span></div>
+      <div id="city-bars"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="w-card" style="margin-bottom:0">
+        <div class="w-card-title">Signups by Day</div>
+        <div id="daily-bars"></div>
+      </div>
+      <div class="w-card" style="margin-bottom:0">
+        <div class="w-card-title">Signups by Hour — IST</div>
+        <div class="chart-wrap"><div class="bar-chart" id="hourly-chart"></div></div>
+      </div>
+    </div>
+    <div class="w-card">
+      <div class="w-card-title">Key Insights</div>
+      <div class="insight-grid">
+        <div class="insight-item"><div class="i-lbl">Launch spike</div><div class="i-val">6pm IST</div><div class="i-desc">1,092 signups in the 6–7pm hour on May 27</div></div>
+        <div class="insight-item"><div class="i-lbl">Day 1 vs Day 2</div><div class="i-val">73% / 27%</div><div class="i-desc">2,022 on May 27, 751 on May 28</div></div>
+        <div class="insight-item"><div class="i-lbl">Mumbai #1</div><div class="i-val">782</div><div class="i-desc">28.2% of total — largest city by far</div></div>
+        <div class="insight-item"><div class="i-lbl">NCR consolidated</div><div class="i-val">426</div><div class="i-desc">Delhi + Noida + GGN + Ghaziabad + Faridabad</div></div>
+        <div class="insight-item"><div class="i-lbl">Tier 2+ reach</div><div class="i-val">30.9%</div><div class="i-desc">Beyond top 8 metros — strong organic spread</div></div>
+        <div class="insight-item"><div class="i-lbl">Smallest position</div><div class="i-val">#32</div><div class="i-desc">Earliest signup in dataset (max #2,937)</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MARGIN ═══════════════════════ -->
+<div class="page" id="page-margin">
+
+  <!-- D2C -->
+  <div class="page active" id="sub-d2c">
+    <div class="container">
+      <div class="page-heading">D2C Margin Calculator</div>
+      <div class="page-sub">per-can economics — adjust inputs to model scenarios</div>
+      <div class="margin-layout">
+        <div class="input-panel">
+          <div class="ip-header"><span class="ip-title">Inputs</span><span class="ip-hint">adjust to model</span></div>
+          <div class="ip-body">
+            <div class="ip-sec">Core</div>
+            <div class="irow"><span class="ilbl">MRP <span class="inote">per can</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="d_mrp" value="125" step="5"></div></div>
+            <div class="irow"><span class="ilbl">Pack size <span class="inote">cans / order</span></span><div class="field"><input type="number" id="d_pack" value="6" step="1" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">GST rate</span><div class="field"><input type="number" id="d_gst" value="40" step="1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+            <div class="ip-sec">COGS</div>
+            <div class="irow"><span class="ilbl">RM + manufacturing <span class="inote">Sippin quote</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="d_cogs" value="28" step="0.5"></div></div>
+            <div class="irow"><span class="ilbl">Can sleeve / label</span><div class="field"><span class="fpre">₹</span><input type="number" id="d_sleeve" value="2.25" step="0.25"></div></div>
+            <div class="ip-sec">Inbound Logistics</div>
+            <div class="irow"><span class="ilbl">Transport / can <span class="inote">GZB → WH</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="d_transport" value="0.4" step="0.1"></div></div>
+            <div class="irow"><span class="ilbl">Warehouse rent / mo</span><div class="field"><span class="fpre">₹</span><input type="number" id="d_wh" value="8000" step="500"></div></div>
+            <div class="irow"><span class="ilbl">Months on shelf</span><div class="field"><input type="number" id="d_months" value="3" step="1" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">Cans stocked</span><div class="field"><input type="number" id="d_stocked" value="20000" step="1000" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">Overheads / mo <span class="inote">helper + elec + misc</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="d_oh" value="25000" step="1000"></div></div>
+            <div class="ip-sec">E-Commerce</div>
+            <div class="irow"><span class="ilbl">Payment gateway</span><div class="field"><input type="number" id="d_pg" value="2" step="0.1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+            <div class="irow"><span class="ilbl">Website maint / mo</span><div class="field"><span class="fpre">₹</span><input type="number" id="d_web" value="5300" step="100"></div></div>
+            <div class="ip-sec">Packaging + Shipping</div>
+            <div class="irow"><span class="ilbl">External box</span><div class="field"><span class="fpre">₹</span><input type="number" id="d_box" value="15" step="1"></div></div>
+            <div class="irow"><span class="ilbl">Bubble wrap / box</span><div class="field"><span class="fpre">₹</span><input type="number" id="d_bubble" value="4" step="0.5"></div></div>
+            <div class="irow"><span class="ilbl">Avg shipping <span class="inote">Delhi → Pan India</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="d_ship" value="82" step="1"></div></div>
+          </div>
+        </div>
+        <div class="results">
+          <div class="hero">
+            <div class="hcell"><div class="hlbl">Gross Margin %</div><div class="hval" id="d_gmPct">—</div><div class="hsub">on post-GST revenue</div></div>
+            <div class="hcell"><div class="hlbl">Margin / Can</div><div class="hval md" id="d_gmVal">—</div><div class="hsub" id="d_costNote">—</div></div>
+            <div class="hcell"><div class="hlbl">Ex-GST Revenue</div><div class="hval md" id="d_exGST">—</div><div class="hsub" id="d_gstNote">—</div></div>
+          </div>
+          <div class="totals">
+            <div class="tcell"><div class="tlbl">COGS</div><div class="tval" id="d_tc1">—</div><div class="tpct" id="d_tp1">—</div></div>
+            <div class="tcell"><div class="tlbl">Inbound + WH</div><div class="tval" id="d_tc2">—</div><div class="tpct" id="d_tp2">—</div></div>
+            <div class="tcell"><div class="tlbl">E-Commerce</div><div class="tval" id="d_tc3">—</div><div class="tpct" id="d_tp3">—</div></div>
+            <div class="tcell"><div class="tlbl">Packaging</div><div class="tval" id="d_tc4">—</div><div class="tpct" id="d_tp4">—</div></div>
+            <div class="tcell"><div class="tlbl">Shipping</div><div class="tval" id="d_tc5">—</div><div class="tpct" id="d_tp5">—</div></div>
+          </div>
+          <div class="wf-card">
+            <div class="wf-hdr"><span class="wf-title">Cost Waterfall</span><span style="font-size:10px;color:var(--charcoal-muted);letter-spacing:1px;font-family:'DM Mono',monospace;">₹ PER CAN</span></div>
+            <div class="wf-body" id="d_wf"></div>
+          </div>
+          <div class="gp-box">
+            <div>
+              <div class="gp-lbl">Sale Quantity (cans)</div>
+              <div class="gp-qty-wrap">
+                <span class="gp-qty-pre">units</span>
+                <input class="gp-qty-input" type="number" id="d_qty" value="1000" min="1">
+              </div>
+            </div>
+            <div class="gp-arrow">→</div>
+            <div class="gp-result">
+              <div class="gp-lbl">Total Gross Profit</div>
+              <div class="gp-val" id="d_gp">—</div>
+              <div class="gp-val-sub" id="d_gpNote">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLINKIT -->
+  <div class="page" id="sub-blinkit">
+    <div class="container">
+      <div class="page-heading">Blinkit Margin Calculator</div>
+      <div class="page-sub">per-pack economics — quick commerce channel</div>
+      <div class="margin-layout">
+        <div class="input-panel">
+          <div class="ip-header"><span class="ip-title">Inputs</span><span class="ip-hint">adjust to model</span></div>
+          <div class="ip-body">
+            <div class="ip-sec">Core</div>
+            <div class="irow"><span class="ilbl">MRP <span class="inote">per can</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="b_mrp" value="125" step="5"></div></div>
+            <div class="irow"><span class="ilbl">Pack size <span class="inote">cans / pack</span></span><div class="field"><input type="number" id="b_pack" value="4" step="1" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">GST rate</span><div class="field"><input type="number" id="b_gst" value="40" step="1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+            <div class="ip-sec">COGS</div>
+            <div class="irow"><span class="ilbl">RM + manufacturing <span class="inote">Sippin quote</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="b_cogs" value="28" step="0.5"></div></div>
+            <div class="irow"><span class="ilbl">Can sleeve / label</span><div class="field"><span class="fpre">₹</span><input type="number" id="b_sleeve" value="2.25" step="0.25"></div></div>
+            <div class="irow"><span class="ilbl">Shrink packaging / pack</span><div class="field"><span class="fpre">₹</span><input type="number" id="b_shrink" value="1" step="0.5"></div></div>
+            <div class="ip-sec">Blinkit Fees</div>
+            <div class="irow"><span class="ilbl">Inwarding fee / pack</span><div class="field"><span class="fpre">₹</span><input type="number" id="b_inward" value="5" step="1"></div></div>
+            <div class="irow"><span class="ilbl">Promotion discount <span class="inote">% off — reduces your revenue</span></span><div class="field"><input type="number" id="b_promo" value="0" step="1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+            <div class="irow"><span class="ilbl">Days in storage</span><div class="field"><input type="number" id="b_days" value="4" step="1" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">Fulfilment fee / pack</span><div class="field"><span class="fpre">₹</span><input type="number" id="b_fulfil" value="50" step="5"></div></div>
+            <div class="irow"><span class="ilbl">GST on QC fees</span><div class="field"><input type="number" id="b_qcgst" value="18" step="1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+          </div>
+        </div>
+        <div class="results">
+          <div class="hero">
+            <div class="hcell"><div class="hlbl">Gross Margin %</div><div class="hval" id="b_gmPct">—</div><div class="hsub">on post-GST revenue</div></div>
+            <div class="hcell"><div class="hlbl">Margin / Pack</div><div class="hval md" id="b_gmVal">—</div><div class="hsub" id="b_costNote">—</div></div>
+            <div class="hcell"><div class="hlbl">Ex-GST Revenue</div><div class="hval md" id="b_exGST">—</div><div class="hsub" id="b_gstNote">—</div></div>
+          </div>
+          <div class="totals four">
+            <div class="tcell"><div class="tlbl">COGS / pack</div><div class="tval" id="b_tc1">—</div><div class="tpct" id="b_tp1">—</div></div>
+            <div class="tcell"><div class="tlbl">Blinkit margin</div><div class="tval" id="b_tc2">—</div><div class="tpct" id="b_tp2">—</div></div>
+            <div class="tcell"><div class="tlbl">Storage</div><div class="tval" id="b_tc3">—</div><div class="tpct" id="b_tp3">—</div></div>
+            <div class="tcell"><div class="tlbl">Inward + Fulfil</div><div class="tval" id="b_tc4">—</div><div class="tpct" id="b_tp4">—</div></div>
+          </div>
+          <div class="wf-card">
+            <div class="wf-hdr"><span class="wf-title">Cost Waterfall</span><span style="font-size:10px;color:var(--charcoal-muted);letter-spacing:1px;font-family:'DM Mono',monospace;">₹ PER PACK</span></div>
+            <div class="wf-body" id="b_wf"></div>
+          </div>
+          <div class="gp-box">
+            <div>
+              <div class="gp-lbl">Sale Quantity (packs)</div>
+              <div class="gp-qty-wrap">
+                <span class="gp-qty-pre">packs</span>
+                <input class="gp-qty-input" type="number" id="b_qty" value="500" min="1">
+              </div>
+            </div>
+            <div class="gp-arrow">→</div>
+            <div class="gp-result">
+              <div class="gp-lbl">Total Gross Profit</div>
+              <div class="gp-val" id="b_gp">—</div>
+              <div class="gp-val-sub" id="b_gpNote">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE -->
+  <div class="page" id="sub-offline">
+    <div class="container">
+      <div class="page-heading">Offline / Pop-Up Margin Calculator</div>
+      <div class="page-sub">per-pack economics — events and retail channel</div>
+      <div class="margin-layout">
+        <div class="input-panel">
+          <div class="ip-header"><span class="ip-title">Inputs</span><span class="ip-hint">adjust to model</span></div>
+          <div class="ip-body">
+            <div class="ip-sec">Core</div>
+            <div class="irow"><span class="ilbl">MRP <span class="inote">per can</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="o_mrp" value="125" step="5"></div></div>
+            <div class="irow"><span class="ilbl">Pack size <span class="inote">cans / pack</span></span><div class="field"><input type="number" id="o_pack" value="1" step="1" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">GST rate</span><div class="field"><input type="number" id="o_gst" value="40" step="1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+            <div class="irow"><span class="ilbl">Units for sale</span><div class="field"><input type="number" id="o_units" value="1000" step="100" style="padding-left:10px"></div></div>
+            <div class="ip-sec">COGS</div>
+            <div class="irow"><span class="ilbl">RM + manufacturing <span class="inote">Sippin quote</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="o_cogs" value="28" step="0.5"></div></div>
+            <div class="irow"><span class="ilbl">Can sleeve / label</span><div class="field"><span class="fpre">₹</span><input type="number" id="o_sleeve" value="2.25" step="0.25"></div></div>
+            <div class="ip-sec">Inbound Logistics</div>
+            <div class="irow"><span class="ilbl">Transport / can <span class="inote">GZB → WH</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="o_transport" value="0.4" step="0.1"></div></div>
+            <div class="irow"><span class="ilbl">Warehouse rent / mo</span><div class="field"><span class="fpre">₹</span><input type="number" id="o_wh" value="0" step="500"></div></div>
+            <div class="irow"><span class="ilbl">Months on shelf</span><div class="field"><input type="number" id="o_months" value="3" step="1" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">Total cans stocked <span class="inote">for overhead spread</span></span><div class="field"><input type="number" id="o_stocked" value="20000" step="1000" style="padding-left:10px"></div></div>
+            <div class="irow"><span class="ilbl">Overheads / mo <span class="inote">helper + elec + misc</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="o_oh" value="25000" step="1000"></div></div>
+            <div class="ip-sec">Retail / Event Cost</div>
+            <div class="irow"><span class="ilbl">Retailer margin</span><div class="field"><input type="number" id="o_retMargin" value="0" step="1" style="padding-left:10px"><span class="fsuf">%</span></div></div>
+            <div class="irow"><span class="ilbl">Pop-up / stall cost</span><div class="field"><span class="fpre">₹</span><input type="number" id="o_popup" value="0" step="500"></div></div>
+            <div class="irow"><span class="ilbl">Event overheads <span class="inote">transport + help</span></span><div class="field"><span class="fpre">₹</span><input type="number" id="o_evOH" value="4000" step="500"></div></div>
+            <div class="ip-sec">Packaging</div>
+            <div class="irow"><span class="ilbl">External box</span><div class="field"><span class="fpre">₹</span><input type="number" id="o_box" value="0" step="1"></div></div>
+            <div class="irow"><span class="ilbl">Bubble wrap / box</span><div class="field"><span class="fpre">₹</span><input type="number" id="o_bubble" value="0" step="0.5"></div></div>
+          </div>
+        </div>
+        <div class="results">
+          <div class="hero">
+            <div class="hcell"><div class="hlbl">Gross Margin %</div><div class="hval" id="o_gmPct">—</div><div class="hsub">on post-GST revenue</div></div>
+            <div class="hcell"><div class="hlbl">Margin / Pack</div><div class="hval md" id="o_gmVal">—</div><div class="hsub" id="o_costNote">—</div></div>
+            <div class="hcell"><div class="hlbl">Ex-GST Revenue</div><div class="hval md" id="o_exGST">—</div><div class="hsub" id="o_gstNote">—</div></div>
+          </div>
+          <div class="totals four">
+            <div class="tcell"><div class="tlbl">COGS / pack</div><div class="tval" id="o_tc1">—</div><div class="tpct" id="o_tp1">—</div></div>
+            <div class="tcell"><div class="tlbl">Inbound + WH</div><div class="tval" id="o_tc2">—</div><div class="tpct" id="o_tp2">—</div></div>
+            <div class="tcell"><div class="tlbl">Retail / Event</div><div class="tval" id="o_tc3">—</div><div class="tpct" id="o_tp3">—</div></div>
+            <div class="tcell"><div class="tlbl">Packaging</div><div class="tval" id="o_tc4">—</div><div class="tpct" id="o_tp4">—</div></div>
+          </div>
+          <div class="wf-card">
+            <div class="wf-hdr"><span class="wf-title">Cost Waterfall</span><span style="font-size:10px;color:var(--charcoal-muted);letter-spacing:1px;font-family:'DM Mono',monospace;">₹ PER PACK</span></div>
+            <div class="wf-body" id="o_wf"></div>
+          </div>
+          <div class="gp-box">
+            <div>
+              <div class="gp-lbl">Sale Quantity (packs)</div>
+              <div class="gp-qty-wrap">
+                <span class="gp-qty-pre">packs</span>
+                <input class="gp-qty-input" type="number" id="o_qty" value="1000" min="1">
+              </div>
+            </div>
+            <div class="gp-arrow">→</div>
+            <div class="gp-result">
+              <div class="gp-lbl">Total Gross Profit</div>
+              <div class="gp-val" id="o_gp">—</div>
+              <div class="gp-val-sub" id="o_gpNote">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page-margin -->
+
+<!-- ═══════════════════════ TIMELINE ═══════════════════════ -->
+<div class="page" id="page-timeline">
+  <div class="tracker-container">
+    <div style="margin-bottom:28px;">
+      <div style="font-size:36px;margin-bottom:8px;">🥤</div>
+      <div style="font-size:28px;font-weight:700;letter-spacing:-0.5px;margin-bottom:4px;color:var(--charcoal);">Niro — Launch Tracker</div>
+      <div style="font-size:13px;color:var(--charcoal-muted);">Internal reference · cost tracker · milestone planning</div>
+    </div>
+
+    <div class="tl-section">
+      <div class="tl-row"><span>Overall timeline</span><span id="tl-pct-lbl"></span></div>
+      <div class="tl-outer"><div class="tl-fill" id="tl-fill" style="width:0%"></div></div>
+      <div class="tl-ticks"><span>Day 1</span><span>Day 11</span><span>Day 22</span><span>Day 33</span><span>Day 44</span></div>
+    </div>
+
+    <div class="day-banner" id="day-banner"></div>
+
+    <div class="qty-bar">
+      <label>Quantity (units):</label>
+      <input type="number" id="t_qty" value="5000" min="1">
+      <span style="margin-left:auto;font-size:11px;color:var(--charcoal-muted);">Used for per-unit cost rows</span>
+    </div>
+
+    <div class="t-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:240px">Task</th>
+            <th style="width:130px" class="col-date">Window</th>
+            <th style="width:110px">Duration</th>
+            <th style="width:145px">Cost</th>
+            <th class="col-notes">Notes</th>
+          </tr>
+        </thead>
+        <tbody id="t-body"></tbody>
+      </table>
+    </div>
+
+    <div class="sum-row" id="t-sum-row"></div>
+  </div>
+</div>
+
+<footer>niro — internal dashboard — for co-founder use only</footer>
+
+<script>
+/* ═══════════ NAVIGATION ═══════════ */
+document.getElementById('mainNav').addEventListener('click', function(e) {
+  var t = e.target.closest('.nav-tab');
+  if (!t) return;
+  var pg = t.dataset.page;
+  document.querySelectorAll('.nav-tab').forEach(function(x){ x.classList.remove('active'); });
+  t.classList.add('active');
+  // only toggle top-level pages (direct children of body area, not sub-pages)
+  ['page-waitlist','page-margin','page-timeline'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+  });
+  document.getElementById('page-' + pg).classList.add('active');
+  document.getElementById('subtabBar').classList.toggle('visible', pg === 'margin');
+});
+
+document.getElementById('subtabBar').addEventListener('click', function(e) {
+  var s = e.target.closest('.subtab');
+  if (!s) return;
+  var sub = s.dataset.sub;
+  document.querySelectorAll('.subtab').forEach(function(x){ x.classList.remove('active'); });
+  s.classList.add('active');
+  document.querySelectorAll('#page-margin .page').forEach(function(x){ x.classList.remove('active'); });
+  document.getElementById('sub-' + sub).classList.add('active');
+});
+
+/* ═══════════ WAITLIST ═══════════ */
+(function(){
+  var top20 = [
+    {city:'Mumbai',n:782},{city:'NCR',n:426},{city:'Bengaluru',n:283},
+    {city:'Jaipur',n:151},{city:'Pune',n:124},{city:'Hyderabad',n:118},
+    {city:'Kolkata',n:79},{city:'Ahmedabad',n:73},{city:'Surat',n:48},
+    {city:'Chandigarh',n:37},{city:'Chennai',n:32},{city:'Indore',n:31},
+    {city:'Lucknow',n:24},{city:'Vadodara',n:21},{city:'Nagpur',n:21},
+    {city:'Raipur',n:17},{city:'Bhopal',n:17},{city:'Kanpur',n:15},
+    {city:'Jodhpur',n:14},{city:'Bhubaneswar',n:14}
+  ];
+  var total = 2774;
+  var maxC = top20[0].n;
+  var cb = document.getElementById('city-bars');
+  top20.forEach(function(d){
+    var pct = (d.n/total*100).toFixed(1);
+    var bw = (d.n/maxC*100).toFixed(1);
+    cb.innerHTML += '<div class="city-row"><div class="city-name">'+d.city+'</div><div class="city-bar-wrap"><div class="city-bar" style="width:'+bw+'%"></div></div><div class="city-count">'+d.n+'</div><div class="city-pct">'+pct+'%</div></div>';
+  });
+
+  var daily = [{d:'May 27',n:2022},{d:'May 28',n:751},{d:'May 29',n:1}];
+  var maxD = 2022;
+  var db = document.getElementById('daily-bars');
+  daily.forEach(function(d){
+    var w = (d.n/maxD*100).toFixed(1);
+    db.innerHTML += '<div class="day-row"><div class="day-lbl">'+d.d+'</div><div class="day-bar-wrap"><div class="day-bar" style="width:'+w+'%">'+d.n.toLocaleString()+'</div></div></div>';
+  });
+
+  var hourly = [64,33,29,21,15,12,8,11,24,46,42,32,40,30,35,27,33,89,1092,436,251,160,131,113];
+  var maxH = 1092;
+  var hc = document.getElementById('hourly-chart');
+  hourly.forEach(function(c,h){
+    var ht = (c/maxH*92+4).toFixed(1);
+    var cls = (h>=17 && h<=22) ? 'peak' : 'normal';
+    hc.innerHTML += '<div class="bar-col"><div class="bar '+cls+'" style="height:'+ht+'px" title="'+h+':00 — '+c+'"></div><div class="x-lbl">'+h+'</div></div>';
+  });
+})();
+
+/* ═══════════ MARGIN HELPERS ═══════════ */
+function rv(id){ return parseFloat(document.getElementById(id).value)||0; }
+function fmtR(n){ return '₹'+Math.abs(n).toFixed(2); }
+function fmtI(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+
+function setHero(p, gmPct, gmVal, exGST, gstVal, totalCost){
+  var el = document.getElementById(p+'gmPct');
+  el.textContent = gmPct.toFixed(1)+'%';
+  el.style.color = gmPct>=30 ? '#8FDBBF' : gmPct>=15 ? '#C8A87A' : '#C85A5A';
+  var ve = document.getElementById(p+'gmVal');
+  ve.textContent = fmtR(gmVal);
+  ve.style.color = gmVal>=0 ? '#E8E4D4' : '#C85A5A';
+  document.getElementById(p+'costNote').textContent = 'total cost '+fmtR(totalCost);
+  document.getElementById(p+'exGST').textContent = fmtR(exGST);
+  document.getElementById(p+'gstNote').textContent = 'GST '+fmtR(gstVal)+' · MRP shown';
+}
+
+function renderWF(wfId, rows, base){
+  document.getElementById(wfId).innerHTML = rows.map(function(r){
+    var abs = Math.abs(r.v);
+    var pct = Math.max(1.5, abs/base*100);
+    var lbl = (r.v<0?'−₹':'₹')+abs.toFixed(2);
+    return '<div class="wfrow'+(r.div?' divider':'')+'"><div class="wflbl">'+r.l+'</div><div class="wftrack"><div class="wfbar '+r.c+'" style="width:'+pct.toFixed(1)+'%"></div></div><div class="wfnum">'+lbl+'</div></div>';
+  }).join('');
+}
+
+function setTotals(p, arr){
+  arr.forEach(function(a){
+    document.getElementById(p+'tc'+a[0]).textContent = '₹'+a[1].toFixed(2);
+    document.getElementById(p+'tp'+a[0]).textContent = a[2].toFixed(1)+'% of rev';
+  });
+}
+
+function setGP(p, gmPerUnit, unitLabel){
+  var qty = parseFloat(document.getElementById(p+'qty').value)||0;
+  var gp = qty * gmPerUnit;
+  var el = document.getElementById(p+'gp');
+  el.textContent = fmtI(gp);
+  el.style.color = gp>=0 ? '#8FDBBF' : '#C85A5A';
+  document.getElementById(p+'gpNote').textContent = fmtI(gmPerUnit)+' per '+unitLabel+' × '+qty.toLocaleString('en-IN')+' units';
+}
+
+/* ─── D2C ─── */
+var d_gm = 0;
+function calcD2C(){
+  var mrp=rv('d_mrp'), pack=rv('d_pack')||1, gst=rv('d_gst')/100;
+  var exGST=mrp/(1+gst), gstCol=mrp-exGST;
+  var cogs=rv('d_cogs')+rv('d_sleeve');
+  var wh=(rv('d_wh')*rv('d_months'))/(rv('d_stocked')||1);
+  var oh=(rv('d_oh')*rv('d_months'))/(rv('d_stocked')||1);
+  var inbound=rv('d_transport')+wh+oh;
+  var ecom=(rv('d_pg')/100*mrp)+(rv('d_web')*rv('d_months'))/(rv('d_stocked')||1);
+  var pkg=(rv('d_box')+rv('d_bubble'))/pack;
+  var ship=rv('d_ship')/pack;
+  var totalCost=cogs+inbound+ecom+pkg+ship;
+  d_gm=exGST-totalCost;
+  var gmPct=d_gm/exGST*100;
+  setHero('d_',gmPct,d_gm,exGST,gstCol,totalCost);
+  setTotals('d_',[[1,cogs,cogs/exGST*100],[2,inbound,inbound/exGST*100],[3,ecom,ecom/exGST*100],[4,pkg,pkg/exGST*100],[5,ship,ship/exGST*100]]);
+  renderWF('d_wf',[
+    {l:'Revenue (ex-GST)',v:exGST,c:'b0'},{l:'COGS',v:-cogs,c:'b1'},
+    {l:'Inbound + WH',v:-inbound,c:'b2'},{l:'E-Commerce',v:-ecom,c:'b3'},
+    {l:'Packaging',v:-pkg,c:'b4'},{l:'Shipping',v:-ship,c:'b5'},
+    {l:'Gross Margin',v:d_gm,c:'b6',div:true}
+  ],exGST);
+  setGP('d_',d_gm,'can');
+}
+
+/* ─── Blinkit ─── */
+var b_gm = 0;
+function calcBlinkit(){
+  var mrp=rv('b_mrp'), pack=rv('b_pack')||1, gst=rv('b_gst')/100;
+  var packPrice=mrp*pack;
+  // Promo reduces the actual selling price — both revenue AND Blinkit's margin base
+  var promoDiscount=(rv('b_promo')/100)*packPrice;
+  var sellPrice=packPrice-promoDiscount;
+  var exGST=sellPrice/(1+gst), gstCol=sellPrice-exGST;
+  var cogs=(rv('b_cogs')+rv('b_sleeve'))*pack+rv('b_shrink');
+  // Blinkit margin tier applied on actual selling price (post-promo transaction value)
+  var bm;
+  if(sellPrice<=500) bm=sellPrice*0.02;
+  else if(sellPrice<=700) bm=sellPrice*0.06;
+  else if(sellPrice<=900) bm=sellPrice*0.13;
+  else if(sellPrice<=1200) bm=sellPrice*0.16;
+  else bm=sellPrice*0.18;
+  var days=rv('b_days');
+  var storage = days<=30 ? days*1 : days<=60 ? days*1.5 : days*2;
+  var inwarding=rv('b_inward'), fulfil=rv('b_fulfil');
+  var qcPre=inwarding+bm+storage+fulfil;
+  var qcMult=1+rv('b_qcgst')/100;
+  var qcTotal=qcPre*qcMult;
+  b_gm=sellPrice-cogs-gstCol-qcTotal;
+  var gmPct=exGST>0 ? b_gm/exGST*100 : -Infinity;
+  setHero('b_',gmPct,b_gm,exGST,gstCol,cogs+qcTotal);
+  setTotals('b_',[[1,cogs,cogs/exGST*100],[2,bm*qcMult,bm*qcMult/exGST*100],[3,storage*qcMult,storage*qcMult/exGST*100],[4,(inwarding+fulfil)*qcMult,(inwarding+fulfil)*qcMult/exGST*100]]);
+  renderWF('b_wf',[
+    {l:'Revenue (ex-GST)',v:exGST,c:'b0'},{l:'COGS + shrink',v:-cogs,c:'b1'},
+    {l:'Blinkit margin',v:-bm*qcMult,c:'b2'},{l:'Storage',v:-storage*qcMult,c:'b3'},
+    {l:'Inward + Fulfil',v:-(inwarding+fulfil)*qcMult,c:'b4'},
+    {l:'Gross Margin',v:b_gm,c:'b6',div:true}
+  ],exGST);
+  setGP('b_',b_gm,'pack');
+}
+
+/* ─── Offline ─── */
+var o_gm = 0;
+function calcOffline(){
+  var mrp=rv('o_mrp'), pack=rv('o_pack')||1, gst=rv('o_gst')/100;
+  var packCost=mrp*pack;
+  var exGST=packCost/(1+gst), gstCol=packCost-exGST;
+  var cogs=(rv('o_cogs')+rv('o_sleeve'))*pack;
+  var stocked=rv('o_stocked')||1, months=rv('o_months');
+  var wh=(rv('o_wh')*months/stocked)*pack;
+  var oh=(rv('o_oh')*months/stocked)*pack;
+  var inbound=rv('o_transport')*pack+wh+oh;
+  var units=rv('o_units')||1;
+  var retail=(rv('o_retMargin')/100*packCost)+(rv('o_popup')/units)+(rv('o_evOH')/units);
+  var pkg=(rv('o_box')+rv('o_bubble'))/pack;
+  var totalCost=cogs+inbound+retail+pkg;
+  o_gm=exGST-totalCost;
+  var gmPct=o_gm/exGST*100;
+  setHero('o_',gmPct,o_gm,exGST,gstCol,totalCost);
+  setTotals('o_',[[1,cogs,cogs/exGST*100],[2,inbound,inbound/exGST*100],[3,retail,retail/exGST*100],[4,pkg,pkg/exGST*100]]);
+  renderWF('o_wf',[
+    {l:'Revenue (ex-GST)',v:exGST,c:'b0'},{l:'COGS',v:-cogs,c:'b1'},
+    {l:'Inbound + WH',v:-inbound,c:'b2'},{l:'Retail / Event',v:-retail,c:'b3'},
+    {l:'Packaging',v:-pkg,c:'b4'},{l:'Gross Margin',v:o_gm,c:'b6',div:true}
+  ],exGST);
+  setGP('o_',o_gm,'pack');
+}
+
+/* Wire all inputs — no cross-calling between channels */
+['d_mrp','d_pack','d_gst','d_cogs','d_sleeve','d_transport','d_wh','d_months','d_stocked','d_oh','d_pg','d_web','d_box','d_bubble','d_ship'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', calcD2C);
+});
+document.getElementById('d_qty').addEventListener('input', function(){ setGP('d_',d_gm,'can'); });
+
+['b_mrp','b_pack','b_gst','b_cogs','b_sleeve','b_shrink','b_inward','b_promo','b_days','b_fulfil','b_qcgst'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', calcBlinkit);
+});
+document.getElementById('b_qty').addEventListener('input', function(){ setGP('b_',b_gm,'pack'); });
+
+['o_mrp','o_pack','o_gst','o_units','o_cogs','o_sleeve','o_transport','o_wh','o_months','o_stocked','o_oh','o_retMargin','o_popup','o_evOH','o_box','o_bubble'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', calcOffline);
+});
+document.getElementById('o_qty').addEventListener('input', function(){ setGP('o_',o_gm,'pack'); });
+
+calcD2C(); calcBlinkit(); calcOffline();
+
+/* ═══════════ TRACKER ═══════════ */
+var TOTAL_DAYS = 44;
+var START = new Date(); START.setHours(0,0,0,0); START.setDate(START.getDate()-2); // Day 3 today
+
+var TASKS = [
+  {id:'g0',type:'group',label:'MS 0 — Finalise Formulation',day:1,dur:7,open:true},
+  {id:'form2sku',group:'g0',label:'Finalise formulation for 2 SKUs',sub:'Flexible timeline',window:'Flexible',dur:'TBD',costType:'edit',cost:200000,note:''},
+  {id:'g1',type:'group',label:'MS 1 — Register Pvt Ltd',day:1,dur:7,open:true},
+  {id:'pvtltd',group:'g1',label:'Incorporate private limited company',sub:'MCA filing + professional fees',window:'Day 1–7',dur:'7 days',costType:'edit',cost:15000,note:''},
+  {id:'g2',type:'group',label:'MS 2 — Parallel Workstreams',day:8,dur:20,open:true},
+  {id:'fssai',group:'g2',label:'FSSAI registration',sub:'5–20 days processing',window:'Day 8–28',dur:'5–20 days',costType:'edit',cost:7500,note:'50mg caffeine/250ml label req.'},
+  {id:'gst_r',group:'g2',label:'GST registration',sub:'~7 days',window:'Day 8–15',dur:'7 days',costType:'edit',cost:2000,note:''},
+  {id:'barcode',group:'g2',label:'Barcode allocation — GS1 India',sub:'~7 days',window:'Day 8–15',dur:'7 days',costType:'fixed',cost:70000,note:'GS1 annual membership'},
+  {id:'nutri',group:'g2',label:'Nutritional testing',sub:'6–7 days',window:'Day 8–15',dur:'6–7 days',costType:'shared',cost:50000,sharedNote:'₹50k combined with shelf life',note:''},
+  {id:'shelf',group:'g2',label:'Shelf life testing',sub:'30 days — critical path',window:'Day 8–38',dur:'30 days',costType:'child',cost:0,sharedNote:'Included in nutritional testing cost',note:'Start immediately — longest lead time'},
+  {id:'g3',type:'group',label:'MS 3 — Label Printing',day:29,dur:15,open:true},
+  {id:'labels',group:'g3',label:'Print labels',sub:'per-unit cost',window:'Day 29–43',dur:'15 days',costType:'per-unit',costPer:2.5,note:''},
+  {id:'g4',type:'group',label:'MS 4 — Production Run',day:44,dur:1,open:true},
+  {id:'prod',group:'g4',label:'Manufacturing run — Sippin Solutions',sub:'Ghaziabad',window:'Day 44',dur:'1 day',costType:'per-unit',costPer:30,note:'Confirm MOQ before booking'}
+];
+
+function tQty(){ return parseInt(document.getElementById('t_qty').value)||1; }
+
+function taskCost(row){
+  if(row.type==='group') return 0;
+  if(row.costType==='per-unit') return (row.costPer||0)*tQty();
+  if(row.costType==='child') return 0;
+  return row.cost||0;
+}
+
+function fmtDate(d){ return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+function planDate(n){ var d=new Date(START); d.setDate(d.getDate()+n-1); return d; }
+function dayNum(){ var t=new Date(); t.setHours(0,0,0,0); return Math.floor((t-START)/86400000)+1; }
+
+function totalCost(){
+  return TASKS.filter(function(r){return !r.type;}).reduce(function(a,r){return a+taskCost(r);},0);
+}
+
+function renderTracker(){
+  var day=dayNum();
+  var daysLeft=Math.max(0,TOTAL_DAYS-day+1);
+
+  /* Timeline */
+  var pct=Math.min(100,Math.round(day/TOTAL_DAYS*100));
+  document.getElementById('tl-fill').style.width=pct+'%';
+  document.getElementById('tl-pct-lbl').textContent='Day '+day+' · '+pct+'% elapsed';
+
+  /* Day banner */
+  var dc=day>TOTAL_DAYS?'dot-red':day>TOTAL_DAYS*0.7?'dot-amber':'dot-green';
+  document.getElementById('day-banner').innerHTML=
+    '<div class="day-chip"><span class="chip-dot '+dc+'"></span>Day <strong>'+day+'</strong> of '+TOTAL_DAYS+'</div>'+
+    '<div class="day-chip"><span class="chip-dot dot-blue"></span>'+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+'</div>'+
+    '<div class="day-chip"><span class="chip-dot dot-amber"></span><strong>'+daysLeft+'</strong> days to target</div>'+
+    '<div class="day-chip"><span class="chip-dot dot-green"></span>Target launch <strong>'+fmtDate(planDate(TOTAL_DAYS))+'</strong></div>';
+
+  /* Table */
+  var html='';
+  TASKS.forEach(function(row){
+    if(row.type==='group'){
+      var cl=row.open===false?'collapsed':'';
+      html+='<tr class="t-group '+cl+'" onclick="toggleGrp(\''+row.id+'\')">' +
+        '<td colspan="5"><span class="col-icon">▾</span>'+row.label+
+        '<span style="margin-left:8px;font-size:10px;color:var(--charcoal-muted);font-weight:400;text-transform:none;letter-spacing:0;">' +
+        'day '+row.day+'–'+(row.day+row.dur-1)+' · '+fmtDate(planDate(row.day))+' → '+fmtDate(planDate(row.day+row.dur-1))+
+        '</span></td></tr>';
+      return;
+    }
+    var grp=TASKS.find(function(r){return r.id===row.group;});
+    if(grp && grp.open===false) return;
+
+    var cost=taskCost(row);
+    var costHTML='';
+    if(row.costType==='fixed'){
+      costHTML='<div style="font-size:13px;font-weight:600;color:var(--charcoal);">'+fmtI(cost)+'</div><div class="cost-sub">fixed</div>';
+    } else if(row.costType==='child'){
+      costHTML='<div class="cost-sub">'+row.sharedNote+'</div>';
+    } else if(row.costType==='shared'){
+      costHTML='<div><div class="cost-cell-wrap"><span class="cost-pre">₹</span><input class="cost-inp" type="number" value="'+row.cost+'" min="0" oninput="updateCost(\''+row.id+'\',this.value)"></div>'+(row.sharedNote?'<div class="cost-sub">'+row.sharedNote+'</div>':'')+'</div>';
+    } else if(row.costType==='per-unit'){
+      costHTML='<div><div class="cost-cell-wrap"><span class="cost-pre">₹</span><input class="cost-inp" type="number" value="'+row.costPer+'" min="0" style="width:55px" oninput="updateCostPer(\''+row.id+'\',this.value)"><span style="font-size:11px;color:var(--charcoal-muted);">/unit</span></div><div class="cost-sub">= '+fmtI(cost)+'</div></div>';
+    } else {
+      costHTML='<div><div class="cost-cell-wrap"><span class="cost-pre">₹</span><input class="cost-inp" type="number" value="'+row.cost+'" min="0" oninput="updateCost(\''+row.id+'\',this.value)"></div></div>';
+    }
+
+    var noteVal=(row.note||'').replace(/"/g,'&quot;');
+    html+='<tr class="t-data">' +
+      '<td class="t-indent"><div class="t-name">'+row.label+'</div>'+(row.sub?'<div class="t-sub">'+row.sub+'</div>':'')+'</td>'+
+      '<td class="col-date" style="font-size:11px;color:var(--charcoal-muted);">'+row.window+'</td>'+
+      '<td style="font-size:12px;color:var(--charcoal-light);">'+row.dur+'</td>'+
+      '<td>'+costHTML+'</td>'+
+      '<td class="col-notes"><input type="text" value="'+noteVal+'" placeholder="Notes…" oninput="updateNote(\''+row.id+'\',this.value)" style="border:none;background:transparent;outline:none;font-family:inherit;font-size:11.5px;color:var(--charcoal-muted);width:100%;"></td>'+
+      '</tr>';
+  });
+
+  var tc=totalCost();
+  var tcGST=tc*1.18;
+  html+='<tr class="t-total"><td colspan="4">Total estimated cost (pre-GST)</td><td class="col-notes"></td></tr>';
+  html+='<tr class="t-total"><td colspan="3" style="font-weight:400;color:var(--charcoal-muted);">  Pre-GST total</td><td>'+fmtI(tc)+'</td><td class="col-notes"></td></tr>';
+  html+='<tr class="t-total highlight"><td colspan="3">Total + 18% GST</td><td><div>'+fmtI(tcGST)+'</div><div class="gst-line">incl. '+fmtI(tcGST-tc)+' GST</div></td><td class="col-notes"></td></tr>';
+
+  document.getElementById('t-body').innerHTML=html;
+
+  /* Summary cards */
+  document.getElementById('t-sum-row').innerHTML=
+    '<div class="sum-card"><div class="sum-lbl">Current day</div><div class="sum-val">Day '+day+'</div><div class="sum-sub">Started '+fmtDate(START)+'</div></div>'+
+    '<div class="sum-card"><div class="sum-lbl">Days to launch</div><div class="sum-val">'+daysLeft+'</div><div class="sum-sub">Target '+fmtDate(planDate(TOTAL_DAYS))+'</div></div>'+
+    '<div class="sum-card"><div class="sum-lbl">Total (pre-GST)</div><div class="sum-val" style="font-size:18px;">'+fmtI(tc)+'</div><div class="sum-sub">'+tQty().toLocaleString('en-IN')+' units</div></div>'+
+    '<div class="sum-card" style="border-color:var(--mint-dark)"><div class="sum-lbl">Total + 18% GST</div><div class="sum-val" style="font-size:18px;color:var(--mint-dark);">'+fmtI(tcGST)+'</div><div class="sum-sub">final estimate</div></div>';
+}
+
+function toggleGrp(id){
+  var g=TASKS.find(function(r){return r.id===id;});
+  if(g){ g.open=!g.open; renderTracker(); }
+}
+
+function updateCost(id,val){
+  var row=TASKS.find(function(r){return r.id===id;});
+  if(row){ row.cost=parseFloat(val)||0; renderTracker(); }
+}
+
+function updateCostPer(id,val){
+  var row=TASKS.find(function(r){return r.id===id;});
+  if(row){ row.costPer=parseFloat(val)||0; renderTracker(); }
+}
+
+function updateNote(id,val){
+  var row=TASKS.find(function(r){return r.id===id;});
+  if(row) row.note=val;
+}
+
+document.getElementById('t_qty').addEventListener('input', renderTracker);
+
+renderTracker();
+setInterval(renderTracker, 60000);
+</script>
+</body>
+</html>
